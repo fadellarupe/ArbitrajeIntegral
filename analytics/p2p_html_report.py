@@ -591,8 +591,7 @@ def generate_html_report(
         try:
             with open(output_file, "w", encoding="utf-8") as f:
                 f.write(html)
-            print(f"[INFO] Reporte HTML guardado: {output_file}")
         except Exception as e:
-            print(f"[ERROR] No se pudo guardar HTML: {e}")
+            pass
 
     return html

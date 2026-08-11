@@ -11,7 +11,7 @@ El sistema ahora está centralizado en un servidor FastAPI que maneja el monitor
 
 **Resultado automático:**
 - ✓ Monitoreo concurrente: Binance (12s), Bybit (50s), OKX (50s).
-- ✓ Auditoría IA: Gemini/Ollama integrada en el Dashboard.
+- ✓ Auditoría IA: Gemini, NVIDIA y modelos Docker (Gemma4, Qwen3.6, DeepSeek v4, Nomic) integrados en el Dashboard.
 - ✓ Logging a BigQuery: Registro automático de datos de Binance.
 - ✓ Alertas Telegram: Notificaciones de oportunidades ROI > 0.8% y stock bajo.
 - ✓ **Sin Basura**: No se generan más archivos HTML físicos.
@@ -38,7 +38,7 @@ THRESHOLD_USDT = 100.0    # Alerta si baja de 100u
 ```
 
 ### IA
-El sistema soporta Ollama (local), Gemini y Groq. Configura los proveedores en `dashboard/server.py`.
+El sistema soporta Gemini, NVIDIA y modelos vía Docker Model Runner (`http://127.0.0.1:12434/v1`). Configura los proveedores en `dashboard/server.py`.
 
 ## Validación
 

@@ -2,13 +2,16 @@
 from google.cloud import bigquery
 from datetime import datetime
 import os
+from utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 class BigQueryManager:
     """
     Gestiona la inserción de datos en Google BigQuery.
     Requiere GOOGLE_APPLICATION_CREDENTIALS en el entorno.
     """
-    def __init__(self, dataset_id="arbitraje_p2p", table_id="historico_anuncios"):
+    def __init__(self, dataset_id="mi_primer_dataset", table_id="historico_anuncios"):
         try:
             self.client = bigquery.Client()
             self.dataset_id = dataset_id
@@ -17,7 +20,7 @@ class BigQueryManager:
             self.full_table_path = f"{self.client.project}.{dataset_id}.{table_id}"
             self.active = True
         except Exception as e:
-            print(f"[WARN BQ] No se pudo inicializar BigQuery (¿Faltan credenciales?): {e}")
+            logger.warning("No se pudo inicializar BigQuery (¿Faltan credenciales?): %s", e)
             self.active = False
 
     def log_market_data(self, spread, best_buy, best_sell, source="Binance"):
@@ -38,8 +41,8 @@ class BigQueryManager:
         try:
             errors = self.client.insert_rows_json(self.full_table_path, [row])
             if errors == []:
-                print(f"   -> [BQ] Fila insertada en {self.table_id}")
+                logger.debug("Fila insertada en %s", self.table_id)
             else:
-                print(f"   -> [BQ ERROR] Errores: {errors}")
+                logger.error("BQ insert errors: %s", errors)
         except Exception as e:
-            print(f"   -> [BQ ERROR] Fallo al enviar: {e}")
+            logger.error("BQ fallo al enviar: %s", e)

@@ -1,14 +1,20 @@
 # ArbitrajeIntegral/scrapers/binance.py
 import requests
 from config import MIN_REPUTATION, MIN_ORDERS_BASIC
+from utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 class BinanceP2PScraper:
     URL = "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search"
-    HEADERS = {
-        "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-    }
-    
+
+    def __init__(self):
+        self.session = requests.Session()
+        self.session.headers.update({
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Content-Type": "application/json"
+        })
+
     def fetch_ads(self, trade_type, asset="USDT", fiat="ARS", pages=5):
         all_ads = []
         for page in range(1, pages + 1):
@@ -18,16 +24,21 @@ class BinanceP2PScraper:
                 "classifies": ["mass", "profession", "fiat_merchant", "crypto_merchant"]
             }
             try:
-                response = requests.post(self.URL, json=payload, headers=self.HEADERS, timeout=10)
+                response = self.session.post(self.URL, json=payload, timeout=10)
+                response.raise_for_status()
                 data = response.json()
                 if data.get("code") == "000000":
                     page_ads = data.get("data", [])
                     all_ads.extend(self._parse_ads(page_ads))
                 else:
-                    print(f"[ERROR] API Binance: {data.get('message')}")
+                    logger.error("API Binance: %s", data.get('message'))
             except Exception as e:
-                print(f"[ERROR] Fallo en scraping página {page}: {e}")
+                logger.error("Fallo en scraping página %s: %s", page, e)
         return all_ads
+
+    def fetch_top_ads(self, trade_type: str, asset: str = "USDT", fiat: str = "ARS", limit: int = 20) -> list:
+        """Fetch una página de anuncios con interfaz simplificada."""
+        return self.fetch_ads(trade_type, asset, fiat, pages=1)[:limit]
 
     def _parse_ads(self, raw_ads):
         parsed = []

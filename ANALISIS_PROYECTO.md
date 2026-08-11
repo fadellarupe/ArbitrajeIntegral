@@ -19,7 +19,7 @@ El proyecto está organizado de forma modular para facilitar la expansión a mú
 - **Motor de Decisiones (`/engine`)**: El `DecisionEngine` calcula el ROI neto real considerando comisiones de Maker/Taker y sugiere estrategias de "Pesca" o "Ejecución".
 - **Gestión de Inventario (`/portfolio`)**: El `InventoryManager` rastrea los saldos en diferentes bancos y exchanges, permitiendo una visión consolidada del capital.
 - **Estado Unificado (`/state`)**: El `state_registry` actúa como una base de datos en memoria que mantiene los últimos anuncios de todos los exchanges sincronizados.
-- **Dashboard (`/dashboard`)**: Una interfaz web moderna (FastAPI + Bootstrap) que muestra oportunidades de arbitraje cruzado (cross-exchange) en tiempo real y permite la auditoría mediante IA (Gemini/Ollama).
+- **Dashboard (`/dashboard`)**: Una interfaz web moderna (FastAPI + Bootstrap) que muestra oportunidades de arbitraje cruzado (cross-exchange) en tiempo real y permite la auditoría mediante IA (Gemini, NVIDIA, Docker).
 
 ## 3. Análisis de Mejoras Adicionales
 
