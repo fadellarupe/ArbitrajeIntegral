@@ -377,10 +377,13 @@
                 <div class="section-title d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-robot text-primary me-2"></i> Auditor IA <span class="badge bg-secondary ms-1" id="ai-status-badge">...</span></span>
                     <select class="form-select form-select-sm form-select-dark w-auto" id="ai-provider-select" style="font-size: 0.75rem; padding: 2px 24px 2px 8px;">
-                        <option value="ollama" selected>Local (Ollama)</option>
-                        <option value="auto">Auto (Failover)</option>
-                        <option value="gemini">Gemini (Cloud)</option>
-                        <option value="groq">Groq (Fast)</option>
+                        <option value="auto" selected>Auto (Failover)</option>
+                        <option value="nvidia">NVIDIA (8B)</option>
+                        <option value="gemini">Gemini (Pro)</option>
+                        <option value="deepseek">Docker DeepSeek v4</option>
+                        <option value="gemma">Docker Gemma 4</option>
+                        <option value="qwen">Docker Qwen 3.6</option>
+                        <option value="nomic">Docker Nomic Embed</option>
                     </select>
                 </div>
                 <div id="ai-verdict-content">
@@ -395,11 +398,11 @@
 
     <!-- Active Order Books -->
     <div class="row g-4 mb-4">
-        <!-- Top 10 Buy (Taker Compra / Adv Sells) -->
+        <!-- Top 8 Compra (Taker Compra / Adv Sells) -->
         <div class="col-md-6">
             <div class="section-card">
                 <div class="section-title">
-                    <span><i class="bi bi-arrow-down-left-circle text-success me-2"></i> Top 8 Anuncios VENTA (Taker compra USDT)</span>
+                    <span><i class="bi bi-arrow-down-left-circle text-success me-2"></i> Top 8 Anuncios COMPRA (Taker COMPRA USDT)</span>
                     <select class="form-select form-select-sm form-select-dark w-auto" id="book-buy-exchange" onchange="renderSpecificBooks()" style="font-size: 0.75rem;">
                         <option value="Binance">Binance</option>
                         <option value="Bybit">Bybit</option>
@@ -415,11 +418,11 @@
             </div>
         </div>
 
-        <!-- Top 10 Sell (Taker Venta / Adv Buys) -->
+        <!-- Top 8 Venta (Taker Venta / Adv Buys) -->
         <div class="col-md-6">
             <div class="section-card">
                 <div class="section-title">
-                    <span><i class="bi bi-arrow-up-right-circle text-danger me-2"></i> Top 8 Anuncios COMPRA (Taker vende USDT)</span>
+                    <span><i class="bi bi-arrow-up-right-circle text-danger me-2"></i> Top 8 Anuncios VENTA (Taker VENDE USDT)</span>
                     <select class="form-select form-select-sm form-select-dark w-auto" id="book-sell-exchange" onchange="renderSpecificBooks()" style="font-size: 0.75rem;">
                         <option value="Binance">Binance</option>
                         <option value="Bybit">Bybit</option>
@@ -592,14 +595,14 @@
     function renderConsolidatedTable(state) {
         let html = '';
         for (const [ex, data] of Object.entries(state)) {
-            const bestBuyAd = data.buy_ads?.[0]; // Taker Compra (Anunciante Vende)
-            const bestSellAd = data.sell_ads?.[0]; // Taker Venta (Anunciante Compra)
+            const bestBuyAd = data.buy_ads?.[0]; // Mejor Compra (Taker)
+            const bestSellAd = data.sell_ads?.[0]; // Mejor Venta (Taker)
             
-            const buyVal = bestSellAd ? formatCurrency(bestSellAd.price) : 'Sin datos';
-            const sellVal = bestBuyAd ? formatCurrency(bestBuyAd.price) : 'Sin datos';
-            const spread = (bestBuyAd && bestSellAd) ? formatCurrency(bestBuyAd.price - bestSellAd.price) : 'N/A';
+            const buyVal = bestBuyAd ? formatCurrency(bestBuyAd.price) : 'Sin datos';
+            const sellVal = bestSellAd ? formatCurrency(bestSellAd.price) : 'Sin datos';
+            const spread = (bestBuyAd && bestSellAd) ? formatCurrency(bestSellAd.price - bestBuyAd.price) : 'N/A';
             
-            // Calcular liquidez sumando disponible en USDT
+            // Calcular liquidez sumando disponible en USDT en el lado de compra (donde obtenemos USDT)
             let liquidez = 0.0;
             const ads = data.buy_ads || [];
             ads.forEach(ad => liquidez += ad.available || 0);
@@ -688,10 +691,10 @@
         const buyEx = document.getElementById('book-buy-exchange').value;
         const sellEx = document.getElementById('book-sell-exchange').value;
         
-        // Cargar anuncios Taker Compra (Advertiser sells -> sell_ads)
-        const buyAds = currentData.unified_state[buyEx]?.sell_ads || [];
-        // Cargar anuncios Taker Venta (Advertiser buys -> buy_ads)
-        const sellAds = currentData.unified_state[sellEx]?.buy_ads || [];
+        // Cargar anuncios de COMPRA (buy_ads)
+        const buyAds = currentData.unified_state[buyEx]?.buy_ads || [];
+        // Cargar anuncios de VENTA (sell_ads)
+        const sellAds = currentData.unified_state[sellEx]?.sell_ads || [];
         
         renderAdsTable('buy-ads-body', buyAds, true);
         renderAdsTable('sell-ads-body', sellAds, false);
@@ -720,25 +723,30 @@
         let html = '';
         for (const [platform, assets] of Object.entries(stock)) {
             if (platform === 'last_update') continue;
-            const code = platform.substring(0, 3).toUpperCase();
-            const isUSDT = assets.USDT !== undefined && assets.USDT > 0;
-            const asset = isUSDT ? 'USDT' : 'ARS';
-            const amount = assets[asset] || 0;
-            const equiv = isUSDT ? formatCurrency(amount * refPrice) : formatUSDT(amount / refPrice);
+            
+            // Una plataforma puede tener ambos, pero priorizamos renderizar lo que tenga
+            const assetsList = Object.entries(assets);
+            if (assetsList.length === 0) continue;
 
-            html += `
-                <div class="wallet-card">
-                    <div class="wallet-name">
-                        <span class="wallet-code">${code}</span> 
-                        <span class="flex-grow-1">${platform}</span>
-                        <i class="bi bi-trash text-muted small ms-2 cursor-pointer" onclick="deleteWallet('${platform}')" style="cursor: pointer;"></i>
+            assetsList.forEach(([asset, amount]) => {
+                const code = platform.substring(0, 3).toUpperCase();
+                const isUSDT = asset === 'USDT';
+                const equiv = isUSDT ? formatCurrency(amount * refPrice) : formatUSDT(amount / refPrice);
+
+                html += `
+                    <div class="wallet-card">
+                        <div class="wallet-name">
+                            <span class="wallet-code">${code}</span> 
+                            <span class="flex-grow-1">${platform} (${asset})</span>
+                            <i class="bi bi-trash3-fill text-danger small ms-2" onclick="deleteWallet('${platform}')" style="cursor: pointer;" title="Eliminar Wallet"></i>
+                        </div>
+                        <div class="wallet-amount" onclick="makeEditable(this, '${platform}', '${asset}')">
+                            ${isUSDT ? formatUSDT(amount) : formatCurrency(amount)}
+                        </div>
+                        <div class="wallet-equiv">= ${equiv}</div>
                     </div>
-                    <div class="wallet-amount" onclick="makeEditable(this, '${platform}', '${asset}')">
-                        ${isUSDT ? formatUSDT(amount) : formatCurrency(amount)}
-                    </div>
-                    <div class="wallet-equiv">= ${equiv}</div>
-                </div>
-            `;
+                `;
+            });
         }
         document.getElementById('wallet-container').innerHTML = html;
     }
@@ -805,18 +813,34 @@
     async function confirmAddWallet() {
         const name = document.getElementById('new-wallet-name').value;
         if (!name) return;
-        await saveValue(name, selectedWalletType, 0);
-        addWalletModal.hide();
-        document.getElementById('new-wallet-name').value = '';
+        
+        // Determinar qué activo crear
+        const asset = selectedWalletType; // 'ARS' o 'USDT'
+        
+        try {
+            await fetch(`/api/update_stock?platform=${encodeURIComponent(name)}&asset=${asset}&amount=0&op=SET`, {method: 'POST'});
+            addWalletModal.hide();
+            document.getElementById('new-wallet-name').value = '';
+            fetchData();
+        } catch (e) {
+            alert('Error al agregar wallet');
+        }
     }
 
     function makeEditable(el, platform, asset) {
         const input = document.createElement('input');
         input.type = 'number';
-        input.value = currentData.stock[platform][asset];
+        // Asegurar que obtenemos el valor correcto
+        const currentVal = currentData.stock[platform] && currentData.stock[platform][asset] !== undefined 
+            ? currentData.stock[platform][asset] 
+            : 0;
+        input.value = currentVal;
         input.className = 'editable-input';
         input.onblur = () => saveValue(platform, asset, input.value);
-        input.onkeydown = (e) => { if (e.key === 'Enter') saveValue(platform, asset, input.value); if (e.key === 'Escape') fetchData(); };
+        input.onkeydown = (e) => { 
+            if (e.key === 'Enter') saveValue(platform, asset, input.value); 
+            if (e.key === 'Escape') fetchData(); 
+        };
         el.parentNode.replaceChild(input, el);
         input.focus();
     }
@@ -883,7 +907,7 @@
                     "${data.sintesis}"
                 </div>
                 <div class="text-end">
-                    <span class="badge bg-light text-dark" style="font-size: 0.65rem;">Cerebro: ${data.fuente || 'Ollama'}</span>
+                    <span class="badge bg-light text-dark" style="font-size: 0.65rem;">Cerebro: ${data.fuente || 'IA'}</span>
                 </div>
             `;
 

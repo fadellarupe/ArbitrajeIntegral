@@ -1,6 +1,12 @@
 requests
 fastapi
 uvicorn
+jinja2
+litellm
+python-dotenv
+python-multipart
+google-cloud-bigquery
 google-genai
 google-generativeai
 beautifulsoup4
+scrapling[all]

@@ -216,3 +216,28 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ===== ArbitrajeIntegral: project-specific =====
+
+# Runtime data / DB (contains secrets, do not commit)
+db/
+
+# GCP service account keys
+**/apredergemini1-*.json
+**/credenciales*.json
+**/service-account*.json
+
+# AI agent tooling / local state
+.codegraph/
+.gemini/
+.claude/
+.openclaw/
+.scratch/
+
+# Logs
+logs/
+*.log
+
+# OS
+Thumbs.db
+.DS_Store

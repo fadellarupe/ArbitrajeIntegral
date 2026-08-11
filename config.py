@@ -1,29 +1,39 @@
 # ArbitrajeIntegral/config.py
+"""
+Configuración centralizada del proyecto.
+Las constantes de negocio viven aquí; las variables de entorno se cargan via .env.
+"""
 
-# Configuración de Seguridad y Filtros (Estándar ADA)
-MIN_REPUTATION = 98.0
-MIN_ORDERS_PRO = 350    # Requisito para verificado
-MIN_ORDERS_BASIC = 100
-MAX_RELEASE_TIME = 15   # minutos
+import os
 
-# Configuración de Comisiones Reales (Merchant Bronce)
-BINANCE_MAKER_FEE = 0.0016  # 0.16%
-BINANCE_TAKER_FEE_FIXED = 0.05 # 0.05 USDT por orden
+# ── Seguridad y Filtros (Estándar ADA) ──────────────────────────────
+MIN_REPUTATION = float(os.getenv("MIN_REPUTATION", "98.0"))
+MIN_ORDERS_PRO = int(os.getenv("MIN_ORDERS_PRO", "350"))
+MIN_ORDERS_BASIC = int(os.getenv("MIN_ORDERS_BASIC", "100"))
+MAX_RELEASE_TIME = int(os.getenv("MAX_RELEASE_TIME", "15"))
 
-# Comisión Binance P2P sin KYC (para análisis de anuncios)
-BINANCE_P2P_COMMISSION_RATE = 0.002  # 0.20%
+# ── Comisiones Reales (Merchant Bronce) ─────────────────────────────
+BINANCE_MAKER_FEE = float(os.getenv("BINANCE_MAKER_FEE", "0.0016"))
+BINANCE_TAKER_FEE_FIXED = float(os.getenv("BINANCE_TAKER_FEE_FIXED", "0.05"))
+BINANCE_P2P_COMMISSION_RATE = float(os.getenv("BINANCE_P2P_COMMISSION_RATE", "0.002"))
 
-# Parámetros de "Pesca" (Spread Oculto)
-DEEP_SCAN_PAGES = 10
-MIN_SPREAD_ARS = 5.0    # 5 pesos es el mínimo operable según Franco
+# ── Parámetros de "Pesca" ───────────────────────────────────────────
+DEEP_SCAN_PAGES = int(os.getenv("DEEP_SCAN_PAGES", "10"))
+MIN_SPREAD_ARS = float(os.getenv("MIN_SPREAD_ARS", "5.0"))
 
-# Regla de Oro (Academia de Arbitraje)
-MIN_SPREAD_GOLDEN_RULE = 10.80  # ARS, spread mínimo para operar
+# ── Regla de Oro (Academia de Arbitraje) ────────────────────────────
+MIN_SPREAD_GOLDEN_RULE = float(os.getenv("MIN_SPREAD_GOLDEN_RULE", "10.80"))
 
-# Delta para sugerencias de precios competitivos
-AD_PRICE_DELTA = 0.50  # ARS, margen de competencia
+# ── Precios Competitivos ────────────────────────────────────────────
+AD_PRICE_DELTA = float(os.getenv("AD_PRICE_DELTA", "0.50"))
 
-# Umbrales de Alerta (Stock Bajo)
-THRESHOLD_ARS = 100000.0
-THRESHOLD_USDT = 100.0
-DRY_RUN = True
+# ── Umbrales de Alerta ──────────────────────────────────────────────
+THRESHOLD_ARS = float(os.getenv("THRESHOLD_ARS", "100000.0"))
+THRESHOLD_USDT = float(os.getenv("THRESHOLD_USDT", "100.0"))
+
+# ── Modo Simulación ─────────────────────────────────────────────────
+DRY_RUN = os.getenv("DRY_RUN", "true").lower() == "true"
+
+# ── Logging ─────────────────────────────────────────────────────────
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+LOG_FILE = os.getenv("LOG_FILE", "logs/arbitraje.log")
